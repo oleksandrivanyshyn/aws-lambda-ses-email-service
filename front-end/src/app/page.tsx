@@ -121,7 +121,6 @@ export default function Home() {
           align-items: center;
           justify-content: center;
           flex-wrap: wrap;
-          width: 100%;
           margin-top: 3rem;
         }
       `}</style>
