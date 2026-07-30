@@ -1,13 +1,26 @@
-# "org" ensures this Service is used with the correct Serverless Framework Access Key.
-org: ivanishindev
-# "service" is the name of this project. This will also be added to your AWS resource names.
-service: project
+service: final-aws-ses-email
+
+frameworkVersion: '4'
 
 provider:
   name: aws
-  runtime: nodejs24.x
+  runtime: nodejs22.x
   architecture: arm64
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - ses:SendEmail
+            - ses:SendRawEmail
+          Resource:
+            - "*"
 
 functions:
-  hello:
-    handler: handler.hello
+  create:
+    handler: handler.createContact
+    events:
+      - http:
+          path: contact-us
+          method: post
+          cors: true
