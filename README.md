@@ -1,68 +1,100 @@
-<!--
-title: 'AWS NodeJS Example'
-description: 'This template demonstrates how to deploy a simple NodeJS function running on AWS Lambda using the Serverless Framework.'
-layout: Doc
-framework: v4
-platform: AWS
-language: nodeJS
-priority: 1
-authorLink: 'https://github.com/serverless'
-authorName: 'Serverless, Inc.'
-authorAvatar: 'https://avatars1.githubusercontent.com/u/13742415?s=200&v=4'
--->
+# AWS Lambda SES Email Service
 
-# Serverless Framework AWS NodeJS Example
+A service for sending emails through AWS SES (Simple Email Service), deployed as an AWS Lambda function via the Serverless Framework, together with a Next.js "Contact Us" frontend form.
 
-This template demonstrates how to deploy a simple NodeJS function running on AWS Lambda using the Serverless Framework. The deployed function does not include any event definitions or any kind of persistence (database). For more advanced configurations check out the [examples repo](https://github.com/serverless/examples/) which include use cases like API endpoints, workers triggered by SQS, persistence with DynamoDB, and scheduled tasks. For details about configuration of specific events, please refer to our [documentation](https://www.serverless.com/framework/docs/providers/aws/events/).
-
-## Usage
-
-### Deployment
-
-In order to deploy the example, you need to run the following command:
+## Project Structure
 
 ```
+.
+├── handler.js          # Lambda function createContact — sends an email via AWS SES
+├── serverless.yml       # Serverless Framework config (Lambda + API Gateway + IAM)
+├── package.json          # Backend dependencies
+└── front-end/            # Next.js app with the contact form
+    ├── src/app/page.tsx    # Page with the form that calls the API
+    └── package.json
+```
+
+## How It Works
+
+1. The frontend (Next.js) renders a form with `to`, `from`, `subject`, and `message` fields.
+2. On submit, it sends a `POST` request to the API Gateway `/contact-us` endpoint.
+3. AWS Lambda (`handler.createContact`) receives the request, validates the body, and sends the email via AWS SES.
+
+## Prerequisites
+
+- [Node.js](https://nodejs.org/) 20+ and npm
+- An AWS account with configured credentials (`aws configure` or `~/.aws/credentials`)
+- [Serverless Framework](https://www.serverless.com/) v4 (install globally with `npm install -g serverless`, or run via `npx serverless`)
+- Verified sender (`from`) and recipient (`to`) email addresses in AWS SES — while the SES account is in **sandbox mode**, you can only send emails between verified addresses. Verify an address in the AWS Console → SES → Verified identities, or via CLI:
+  ```
+  aws ses verify-email-identity --email-address you@example.com
+  ```
+
+## Running the Backend (AWS Lambda + SES)
+
+```bash
+# 1. Install dependencies
+npm install
+
+# 2. Configure AWS credentials (if not already set up)
+aws configure
+# or
+serverless config credentials --provider aws --key <ACCESS_KEY> --secret <SECRET_KEY>
+
+# 3a. Local development — Serverless Framework spins up a dev environment
+#     that tunnels requests to the real AWS Lambda
+serverless dev
+
+# 3b. Or deploy straight to AWS
 serverless deploy
 ```
 
-After running deploy, you should see output similar to:
+After deploying (or running `serverless dev`), the console output will show an endpoint URL like:
 
 ```
-Deploying "aws-node" to stage "dev" (us-east-1)
-
-✔ Service deployed to stack aws-node-dev (90s)
-
-functions:
-  hello: aws-node-dev-hello (1.5 kB)
+https://xxxxxxxxxx.execute-api.us-east-1.amazonaws.com/dev/contact-us
 ```
 
-### Invocation
+You'll need this URL for the frontend (see below).
 
-After successful deployment, you can invoke the deployed function by using the following command:
+### Testing the Endpoint Directly
 
-```
-serverless invoke --function hello
-```
-
-Which should result in response similar to the following:
-
-```json
-{
-  "statusCode": 200,
-  "body": "{\"message\":\"Go Serverless v4.0! Your function executed successfully!\"}"
-}
+```bash
+curl -X POST https://<your-endpoint>/dev/contact-us \
+  -H "Content-Type: application/json" \
+  -d '{
+    "to": "recipient@example.com",
+    "from": "sender@example.com",
+    "subject": "Test",
+    "message": "Hello from curl!"
+  }'
 ```
 
-### Local development
+A successful response looks like: `{"message":"email sent successfully!","success":true}`.
 
-The easiest way to develop and test your function is to use the Serverless Framework's `dev` command:
+## Running the Frontend (Next.js)
 
+```bash
+cd front-end
+npm install
+npm run dev
 ```
-serverless dev
-```
 
-This will start a local emulator of AWS Lambda and tunnel your requests to and from AWS Lambda, allowing you to interact with your function as if it were running in the cloud.
+The app will be available at [http://localhost:3000](http://localhost:3000).
 
-Now you can invoke the function as before, but this time the function will be executed locally. Now you can develop your function locally, invoke it, and see the results immediately without having to re-deploy.
+> **Important:** the API URL is hardcoded in `front-end/src/app/page.tsx` (inside the `fetch(...)` call). Before running locally, replace it with your own endpoint from the `serverless deploy` / `serverless dev` step above.
 
-When you are done developing, don't forget to run `serverless deploy` to deploy the function to the cloud.
+## Environment Variables
+
+The project doesn't use `.env` files — AWS credentials are picked up from your local AWS profile (via AWS CLI / `~/.aws/credentials`), and permissions to send email (`ses:SendEmail`, `ses:SendRawEmail`) are granted through the IAM role defined in `serverless.yml`.
+
+## Useful Commands
+
+| Command | Description |
+|---|---|
+| `serverless deploy` | Deploy the stack to AWS |
+| `serverless dev` | Local development with tunneling to Lambda |
+| `serverless invoke --function create --data '{...}'` | Invoke the function directly |
+| `serverless remove` | Remove deployed resources from AWS |
+| `npm run dev` (in `front-end/`) | Run the frontend locally |
+| `npm run build` (in `front-end/`) | Build the frontend for production |

@@ -25,11 +25,11 @@ export default function Home() {
   };
 
   return (
-    <div className="container">
+    <div className="page-container">
       <main>
-        <h1 className="title">Contact us</h1>
+        <h1 className="page-title">Contact us</h1>
 
-        <div className="grid">
+        <div className="form-row">
           <form onSubmit={sendMessage}>
             <label htmlFor="to">To: </label>
             <input id="to" name="to" type="text" required />
@@ -82,7 +82,7 @@ export default function Home() {
           background-color: #45a049;
         }
 
-        .container {
+        .page-container {
           min-height: 100vh;
           padding: 0 0.5rem;
           display: flex;
@@ -109,14 +109,14 @@ export default function Home() {
           align-items: center;
         }
 
-        .title {
+        .page-title {
           margin: 0;
           line-height: 1.15;
           font-size: 4rem;
           text-align: center;
         }
 
-        .grid {
+        .form-row {
           display: flex;
           align-items: center;
           justify-content: center;
